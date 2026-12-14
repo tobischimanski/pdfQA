@@ -31,6 +31,17 @@ The complete benchmark is hosted on Hugging Face:
 
 We strongly recommend downloading the dataset from Hugging Face.
 
+The QA annotations alone (without documents) are hosted at:
+
+👉 https://huggingface.co/datasets/pdfqa/pdfQA-Annotations
+
+All QA pairs are also included in this repository as `syn-pdfQA.parquet` (5,373 QA pairs) and
+`real-pdfQA.parquet` (2,041 QA pairs). The data of the difficulty-filter ablation (Gemini-filtered
+syn-pdfQA, 6,359 QA pairs) is in pdfQA-Annotations under `ablations/`.
+
+> ⚠️ Due to copyright, two books of `syn-pdfQA` (`978-981-19-6375-9` and `978-981-96-2436-2`) are not
+> included in pdfQA-Benchmark. Their 92 QA pairs and evidence snippets are part of the annotations.
+
 The repository supports:
 
 -   Full dataset download
@@ -117,9 +128,9 @@ Each dataset contains three subfolders:
 #### Synthetic Benchmarks
 
 -   books
--   financial_reports
--   sustainability_disclosures
--   research_articles
+-   financial reports
+-   sustainability disclosures
+-   research articles
 
 ------------------------------------------------------------------------
 
@@ -129,23 +140,32 @@ Each QA entry contains (depending on category):
 
 | Field | Description |
 |-------|-------------|
-| file_type | Source dataset category |
+| file_type | Source dataset category (`dataset` in real-pdfQA) |
 | file_name | Document file name |
 | question | Question text |
 | answer | Ground-truth answer |
 | sources* | Identifiers linking to raw data |
 | source_text | Supporting spans |
-| answer_type* | yes/no, value extraction, open-ended |
+| answer_type* | yes/no, value, word, one-sentence, short or long open-ended |
 | answer_length* | Length of answer |
 | reasoning* | Replication vs reasoning |
-| question_difficulty* | simple / medium / hard |
-| modalities* | text / table / mixed |
-| num_sources* | Number of supporting spans |
+| question_difficulty* | simple / medium / complex |
+| modalities* | text / table / multimodal |
+| num_sources | Number of supporting spans |
 | source_spread* | Distance between first and last span |
 | sources_position* | Positional clustering proxy |
-| file_length | Document length |
+| file_length* | Document length |
 
 \* available for synthetic benchmarks
+
+------------------------------------------------------------------------
+
+## Experiments
+
+The code for the experiments of the paper (open-source models answering the questions with the
+whole document as context, gpt-6-luna as judge, reasoning and parser ablations) is in
+[`experiments/`](experiments/README.md). `tools/export_annotations.py` builds the files of pdfQA-Annotations
+from the QA tables.
 
 ------------------------------------------------------------------------
 

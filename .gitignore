@@ -1,0 +1,26 @@
+# job logs, results, model outputs, generated data (never commit)
+results/
+*.jsonl
+*.jsonl.gz
+# earlier real-pdfQA answer files (~650 MB each)
+real-pdfQA/all_answers_*.json
+# data archives (e.g. the Docling-parsed syn-pdfQA documents)
+*.zip
+*.out
+*.err
+env_freeze_*.txt
+
+# local environments / caches
+.venv/
+.venv-1/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# secrets (never commit)
+apikey.env
+*.env
+key.txt
+
+# cluster-specific Slurm job scripts (kept locally, not part of the repository)
+experiments/*.sh
