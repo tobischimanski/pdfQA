@@ -12,14 +12,16 @@ Output, mirroring the layout of pdfqa/pdfQA-Annotations:
   real-pdfQA/<dataset>/<document>.json
   syn-pdfQA.parquet, real-pdfQA.parquet    all rows in one table (row order = the csv / parquet order)
   ablations/syn-pdfQA-gemini-filtered.parquet
+  documents.csv                            one row per document of syn-pdfQA / real-pdfQA: number of
+                                           questions and the paths of its PDF, raw file and paragraph csv
+                                           in pdfqa/pdfQA-Benchmark (empty if missing; available = has a PDF)
 
 Cleaning: file_type is normalised to the dataset folder names ("books", "financial reports",
 "research articles", "sustainability disclosures"); file_name is the document name without
 extension, as in pdfqa/pdfQA-Benchmark; `sources` / `source_text` become real lists; the csv index
 column is dropped. Duplicate QA pairs are kept (the paper counts them).
 
-Unless --no-check, every document is looked up in pdfqa/pdfQA-Benchmark (public API, no token):
-syn documents in 01.3_Input_Files_CSV and 01.2_Input_Files_PDF, real documents in 01.2_Input_Files_PDF.
+documents.csv needs the file lists of pdfqa/pdfQA-Benchmark (public API, no token); --no-check skips it.
 """
 from __future__ import annotations
 
@@ -46,6 +48,7 @@ REAL_COLUMNS = ["dataset", "file_name", "question", "answer", "source_text", "nu
 SYN_FOLDERS = ["books", "financial reports", "research articles", "sustainability disclosures"]
 API = "https://huggingface.co/api/datasets/pdfqa/pdfQA-Benchmark/tree/main/{path}"
 UA = {"User-Agent": "pdfqa-export"}
+DOC_FOLDERS = {"pdf": "01.2_Input_Files_PDF", "raw": "01.1_Input_Files_Non_PDF", "csv": "01.3_Input_Files_CSV"}
 
 
 def clean_syn(csv_path: Path, allow_missing: tuple[str, ...] = ()) -> pd.DataFrame:
@@ -100,14 +103,34 @@ def hf_listing(path: str) -> set[str]:
     return names
 
 
-def missing_docs(df: pd.DataFrame, group_col: str, category: str, checks: list[tuple[str, str]]) -> list[str]:
-    missing = []
-    for group, part in df.groupby(group_col):
-        for subdir, ext in checks:
-            have = hf_listing(f"{category}/{subdir}/{group}")
-            missing += [f"{category}/{subdir}/{group}/{d}{ext}" for d in sorted(set(part["file_name"]))
-                        if f"{d}{ext}" not in have]
-    return missing
+def file_stem(name: str) -> str:
+    """Document name of a pdfQA-Benchmark file: 'AAL_2010__pymupdf.csv' -> 'AAL_2010', '2510.22211v1.tex' -> '2510.22211v1'."""
+    base = name.rsplit(".", 1)[0] if "." in name else name
+    return base[: -len("__pymupdf")] if base.endswith("__pymupdf") else base
+
+
+def build_documents(tables: list[tuple[str, pd.DataFrame, str]]) -> pd.DataFrame:
+    """One row per document used by the QA pairs, with its paths in pdfQA-Benchmark ('' if missing)."""
+    rows = []
+    for category, df, group_col in tables:
+        for group, part in df.groupby(group_col, sort=True):
+            by_kind = {}
+            for kind, folder in DOC_FOLDERS.items():
+                stems = collections.defaultdict(list)
+                for name in hf_listing(f"{category}/{folder}/{group}"):
+                    stems[file_stem(name)].append(name)
+                by_kind[kind] = (folder, stems)
+            for doc, n in part.groupby("file_name").size().items():
+                row = {"category": category, "dataset": group, "file_name": doc, "num_questions": int(n)}
+                for kind, (folder, stems) in by_kind.items():
+                    names = sorted(stems.get(doc, []))
+                    if len(names) > 1:
+                        print(f"note: several {kind} files for {category}/{group}/{doc}: {names}; using {names[0]}")
+                    row[f"{kind}_path"] = f"{category}/{folder}/{group}/{names[0]}" if names else ""
+                row["available"] = bool(row["pdf_path"])
+                rows.append(row)
+    cols = ["category", "dataset", "file_name", "num_questions", "available", "pdf_path", "raw_path", "csv_path"]
+    return pd.DataFrame(rows)[cols]
 
 
 def summary(name: str, df: pd.DataFrame, group_col: str) -> None:
@@ -147,13 +170,18 @@ def main():
     gemini.to_parquet(out / "ablations" / "syn-pdfQA-gemini-filtered.parquet", index=False)
     print(f"wrote {n_syn} syn + {n_real} real JSON files and 3 parquet files to {out}")
 
-    if not args.no_check:
-        missing = (missing_docs(pd.concat([syn, gemini]), "file_type", "syn-pdfQA",
-                                [("01.3_Input_Files_CSV", ".csv"), ("01.2_Input_Files_PDF", ".pdf")])
-                   + missing_docs(real, "dataset", "real-pdfQA", [("01.2_Input_Files_PDF", ".pdf")]))
-        print(f"documents missing in pdfqa/pdfQA-Benchmark: {len(missing)}")
-        for m in missing[:30]:
-            print("  ", m)
+    if args.no_check:
+        print("--no-check: documents.csv not written")
+        return
+    extra = set(gemini["file_name"]) - set(syn["file_name"])
+    if extra:
+        print(f"note: {len(extra)} documents of the Gemini-filtered set are not in syn-pdfQA: {sorted(extra)}")
+    docs = build_documents([("syn-pdfQA", syn, "file_type"), ("real-pdfQA", real, "dataset")])
+    docs.to_csv(out / "documents.csv", index=False)
+    print(f"documents.csv: {len(docs)} documents, {int(docs['available'].sum())} with a PDF in pdfqa/pdfQA-Benchmark")
+    for kind in DOC_FOLDERS:
+        missing = docs.loc[docs[f"{kind}_path"] == "", ["category", "dataset", "file_name"]]
+        print(f"  without {kind} file: {len(missing)}", missing.astype(str).agg("/".join, axis=1).tolist()[:10])
 
 
 if __name__ == "__main__":
