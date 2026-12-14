@@ -1,7 +1,7 @@
 # pdfQA: Diverse, Challenging, and Realistic Question Answering over PDFs
 
 <p align="center">
-  <img src="assets/logo.png" width="380">
+  <img src="assets/pdfQA-logo-dark.png" width="570">
 </p>
 
 <p align="center">
