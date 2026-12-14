@@ -1,7 +1,10 @@
 # pdfQA: Diverse, Challenging, and Realistic Question Answering over PDFs
 
 <p align="center">
-  <img src="assets/pdfQA-logo-dark.png" width="570">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/pdfQA-logo-dark.png">
+    <img src="assets/pdfQA-logo-light.png" width="570" alt="pdfQA logo">
+  </picture>
 </p>
 
 <p align="center">
