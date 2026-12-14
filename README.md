@@ -25,15 +25,14 @@ https://arxiv.org/abs/2601.02285
 
 ## 🤗 Official Dataset on Hugging Face
 
-The complete benchmark is hosted on Hugging Face:
+The complete benchmark is hosted on Hugging Face in two datasets:
 
-👉 https://huggingface.co/datasets/pdfqa/pdfQA-Benchmark
+👉 https://huggingface.co/datasets/pdfqa/pdfQA-Annotations — the QA pairs (the benchmark itself) and `documents.csv`, the list of the documents they refer to
 
-We strongly recommend downloading the dataset from Hugging Face.
+👉 https://huggingface.co/datasets/pdfqa/pdfQA-Benchmark — the documents (PDFs, raw source files, parsed CSVs)
 
-The QA annotations alone (without documents) are hosted at:
-
-👉 https://huggingface.co/datasets/pdfqa/pdfQA-Annotations
+We strongly recommend downloading the dataset from Hugging Face. The previous release is available
+in both datasets as tag `v1.0`.
 
 All QA pairs are also included in this repository as `syn-pdfQA.parquet` (5,373 QA pairs) and
 `real-pdfQA.parquet` (2,041 QA pairs). The data of the difficulty-filter ablation (Gemini-filtered
@@ -44,6 +43,7 @@ syn-pdfQA, 6,359 QA pairs) is in pdfQA-Annotations under `ablations/`.
 
 The repository supports:
 
+-   PDF-only download of the benchmark documents
 -   Full dataset download
 -   Category-level download
 -   Dataset-level download
@@ -55,6 +55,16 @@ All official download scripts are provided in:
     tools/
      ├── download_using_bash/
      └── download_using_python/
+
+#### Download the PDFs of the Benchmark
+
+``` bash
+pip install -U huggingface_hub pandas
+python tools/download_using_python/download_pdfs.py                       # 716 PDFs used by the QA pairs (~3 GB)
+python tools/download_using_python/download_pdfs.py --category syn-pdfQA   # only syn-pdfQA
+python tools/download_using_python/download_pdfs.py --types pdf raw csv   # also raw source files and parsed CSVs
+python tools/download_using_python/download_pdfs.py --all                 # every PDF, incl. documents without QA pairs (~10 GB)
+```
 
 #### Direct Hugging Face API
 
