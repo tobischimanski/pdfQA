@@ -1,0 +1,14 @@
+name: qa-oss-vllm
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      # vLLM version of the paper runs (gpt-oss and Qwen3-Next need a recent vLLM).
+      # The build job writes `pip freeze`.
+      - vllm==0.32.0
+      - pandas
+      # listed explicitly: pip skips them when ~/.local already has them (build with PYTHONNOUSERSITE=1)
+      - filelock
+      - typing_extensions
