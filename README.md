@@ -17,7 +17,7 @@ This repository accompanies the paper:
 
 **pdfQA: Diverse, Challenging, and Realistic Question Answering over
 PDFs**\
-Tobias Schimanski, Imene Kolli, Yu Fan, Ario Saeid Vaghefi, Jingwei Ni,
+Tobias Schimanski, Artem Shkabruk, Imene Kolli, Yu Fan, Ario Saeid Vaghefi, Jingwei Ni,
 Elliott Ash, Markus Leippold (2026)\
 https://arxiv.org/abs/2601.02285
 
